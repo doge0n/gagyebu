@@ -4,10 +4,11 @@ import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
 export default defineConfig({
+  define: { __BUILD_TIME__: JSON.stringify(new Date().toISOString()) },
   plugins: [
     react(),
     tailwindcss(),
-    // 홈 화면에 설치 + 오프라인 동작. 새 버전은 다음에 열 때 자동 적용
+    // 홈 화면에 설치 + 오프라인 동작. 새 버전은 받는 대로 적용 (src/lib/appUpdate.ts)
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.ico', 'apple-touch-icon-180x180.png', 'icon.svg'],

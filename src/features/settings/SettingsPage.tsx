@@ -2,6 +2,8 @@ import { useState } from 'react'
 import type { ThemeMode } from '../../types'
 import { Button, Card, Page } from '../../components/Page'
 import { Toggle } from '../../components/Toggle'
+import { format } from 'date-fns'
+import { BUILD_TIME, checkAppUpdate } from '../../lib/appUpdate'
 import { formatWon } from '../../lib/money'
 import { useStore } from '../../store/useStore'
 import { BudgetSheet } from '../calendar/BudgetBar'
@@ -79,6 +81,16 @@ export function SettingsPage() {
         </Card>
 
         <BackupSection />
+
+        <Card className="flex items-center justify-between gap-3">
+          <span>
+            <span className="block text-sm font-semibold">앱 버전</span>
+            <span className="mt-0.5 block text-xs text-neutral-500">{format(BUILD_TIME, 'yyyy.M.d HH:mm')}</span>
+          </span>
+          <Button className="shrink-0" onClick={() => void checkAppUpdate()}>
+            새 버전 확인
+          </Button>
+        </Card>
 
         <Card>
           <h2 className="text-sm font-semibold">데이터</h2>
