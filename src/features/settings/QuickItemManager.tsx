@@ -18,7 +18,7 @@ export function QuickItemManager() {
   return (
     <Card>
       <h2 className="text-sm font-semibold">자주 쓰는 내역</h2>
-      <p className="mt-0.5 mb-3 text-xs text-neutral-500">입력 칸을 누르면 버튼으로 나타나고, 한 번 누르면 바로 추가돼요.</p>
+      <p className="mt-0.5 mb-3 text-xs text-neutral-500">입력 칸을 누르면 버튼으로 나타나고, 한 번 누르면 바로 추가돼요. '이동'으로 표시하면 이동 버튼 안에 나와요.</p>
       <ul className="divide-y divide-neutral-100 dark:divide-neutral-800">
         {quickItems.map((q) =>
           editing === q.id ? (
@@ -33,7 +33,10 @@ export function QuickItemManager() {
               >
                 <CategoryDot color={cat(q.categoryId)?.color} />
                 <span className="font-medium">{q.label}</span>
-                <span className="text-neutral-500">{cat(q.categoryId)?.name}</span>
+                <span className="text-neutral-500">
+                  {cat(q.categoryId)?.name}
+                  {q.move && ' · 이동'}
+                </span>
                 <span className="ml-auto font-medium">{formatWon(q.amount)}</span>
               </button>
               <button
@@ -68,6 +71,8 @@ function QuickItemForm({ item, onDone }: { item?: QuickItem; onDone: () => void 
   const [label, setLabel] = useState(item?.label ?? '')
   const [categoryId, setCategoryId] = useState(item?.categoryId ?? sorted[0]?.id)
   const [amountText, setAmountText] = useState(item ? formatNumber(item.amount) : '')
+  const [move, setMove] = useState(!!item?.move)
+  const [variable, setVariable] = useState(!!item?.variable)
   const amount = parseAmount(amountText)
   const valid = label.trim() && amount != null && categoryId
 
@@ -77,7 +82,7 @@ function QuickItemForm({ item, onDone }: { item?: QuickItem; onDone: () => void 
       onSubmit={(e) => {
         e.preventDefault()
         if (!valid) return
-        const data = { label: label.trim(), categoryId, amount: amount! }
+        const data = { label: label.trim(), categoryId, amount: amount!, move: move || undefined, variable: variable || undefined }
         if (item) updateQuickItem(item.id, data)
         else addQuickItem(data)
         onDone()
@@ -99,6 +104,16 @@ function QuickItemForm({ item, onDone }: { item?: QuickItem; onDone: () => void 
         placeholder="금액 (4500)"
         inputMode="decimal"
       />
+      <div className="col-span-full row-start-3 flex flex-wrap gap-x-4 gap-y-1 text-sm sm:row-start-2">
+        <label className="flex cursor-pointer items-center gap-1.5 py-1">
+          <input type="checkbox" className="size-4 accent-neutral-900 dark:accent-white" checked={move} onChange={(e) => setMove(e.target.checked)} />
+          이동 버튼에 넣기
+        </label>
+        <label className="flex cursor-pointer items-center gap-1.5 py-1">
+          <input type="checkbox" className="size-4 accent-neutral-900 dark:accent-white" checked={variable} onChange={(e) => setVariable(e.target.checked)} />
+          금액 확인 후 저장
+        </label>
+      </div>
       <div className="flex gap-1.5">
         <Button type="button" variant="ghost" onClick={onDone}>
           취소

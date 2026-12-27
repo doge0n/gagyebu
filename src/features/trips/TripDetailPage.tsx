@@ -6,6 +6,7 @@ import { CategoryBars } from '../../components/CategoryBars'
 import { CategoryDot } from '../../components/CategoryDot'
 import { ExpenseEditForm } from '../../components/ExpenseEditForm'
 import { Icon } from '../../components/Icon'
+import { SpecialBadge } from '../../components/SpecialBadge'
 import { Button, Card, Page } from '../../components/Page'
 import { showToast } from '../../components/Toast'
 import { daysBetween, fromKey, labelShort, toKey } from '../../lib/date'
@@ -172,6 +173,7 @@ export function TripDetailPage() {
                               <span className="truncate">{cat(e.categoryId)?.name ?? '?'}</span>
                             </span>
                             <span className="min-w-0 flex-1 truncate text-sm text-neutral-500">{e.memo}</span>
+                            {e.special && <SpecialBadge />}
                             <span className="text-sm font-medium">{formatWon(e.amount)}</span>
                           </button>
                         </li>

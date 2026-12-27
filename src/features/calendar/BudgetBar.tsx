@@ -10,7 +10,18 @@ import { useStore } from '../../store/useStore'
  * elapsedRatio: 이번 달이 지난 비율 (현재 달일 때만, 막대 위 '오늘' 눈금)
  * daysLeft: 오늘 포함 남은 일수 (현재 달일 때만)
  */
-export function BudgetBar({ spent, elapsedRatio, daysLeft }: { spent: number; elapsedRatio?: number; daysLeft?: number }) {
+export function BudgetBar({
+  spent,
+  hasSpecial,
+  elapsedRatio,
+  daysLeft,
+}: {
+  /** 특별 지출을 뺀 금액 */
+  spent: number
+  hasSpecial?: boolean
+  elapsedRatio?: number
+  daysLeft?: number
+}) {
   const budget = useStore((s) => s.settings.monthlyBudget)
   const [open, setOpen] = useState(false)
 
@@ -33,6 +44,7 @@ export function BudgetBar({ spent, elapsedRatio, daysLeft }: { spent: number; el
       <div className="mb-1.5 flex items-baseline justify-between text-xs">
         <button className="text-neutral-500 hover:underline" onClick={() => setOpen(true)}>
           예산 {formatWon(budget)}
+          {hasSpecial && ' (특별 지출 제외)'}
         </button>
         <span className={over ? 'font-semibold text-[#d03b3b]' : 'text-neutral-600 dark:text-neutral-400'}>
           {over ? `⚠ 예산 초과 ${formatWon(-remaining)}` : `${Math.round(ratio * 100)}% 사용`}

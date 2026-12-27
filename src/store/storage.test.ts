@@ -37,3 +37,15 @@ describe('sample data', () => {
     }
   })
 })
+
+it('특별 지출·이동 버튼 표시가 백업에서 유지되고, 없던 백업에는 새로 생기지 않음', () => {
+  const base = { id: 'a', date: '2026-01-01', amount: 100, categoryId: 'cat-etc', createdAt: 1 }
+  const q = { id: 'q', label: 'KTX', categoryId: 'cat-etc', amount: 100 }
+  const { data } = parseImport(
+    JSON.stringify({ expenses: [{ ...base, special: true }, { ...base, id: 'b' }], quickItems: [{ ...q, move: true, variable: true }, { ...q, id: 'r' }] }),
+  )
+  expect(data.expenses[0].special).toBe(true)
+  expect('special' in data.expenses[1]).toBe(false)
+  expect(data.quickItems[0]).toMatchObject({ move: true, variable: true })
+  expect('move' in data.quickItems[1]).toBe(false)
+})

@@ -16,6 +16,9 @@ export function RegionCompare({ group, highlightId }: { group: RegionGroup; high
   const max = Math.max(1, ...group.trips.map((t) => t.total))
   const avgPos = (group.avgTotal / max) * 100
   const usedCats = new Set(group.trips.flatMap((t) => t.expenses.map((e) => e.categoryId)))
+  const months = new Map<string, number>()
+  for (const e of group.trips.flatMap((t) => t.expenses)) months.set(e.date.slice(0, 7), (months.get(e.date.slice(0, 7)) ?? 0) + e.amount)
+  const recentMonths = [...months].sort((a, b) => a[0].localeCompare(b[0])).slice(-3)
   const legend = sortedCategories(categories).filter((c) => usedCats.has(c.id))
 
   return (
@@ -29,6 +32,9 @@ export function RegionCompare({ group, highlightId }: { group: RegionGroup; high
       <p className="mt-1 text-xl font-bold tracking-tight">
         <span className="mr-1.5 text-sm font-medium text-neutral-500">{group.region} 1회 평균</span>
         {formatWon(group.avgTotal)}
+      </p>
+      <p className="mt-1 text-xs text-neutral-500">
+        월 합계 {recentMonths.map(([m, v]) => `${Number(m.slice(5))}월 ${formatWon(v)}`).join(' · ')}
       </p>
 
       <ul className="mt-4 space-y-3">

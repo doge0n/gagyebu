@@ -9,6 +9,10 @@ const ALIASES: Record<string, string[]> = {
   'cat-drink': ['술', '맥주', '소주', '와인', '포차', '호프'],
   'cat-cafe': ['카페', '커피', '아아', '라떼', '디저트'],
   'cat-shopping': ['쇼핑', '옷', '기념품', '선물'],
+  // 설정 > 기록 정리에서 만드는 카테고리
+  'cat-bills': ['공과금', '전기세', '가스비', '도시가스', '수도세', '관리비', '통신비'],
+  'cat-beauty': ['미용', '제모', '네일', '이발'],
+  'cat-family': ['선물', '생일', '생신', '용돈', '부모님', '축의금'],
 }
 
 export interface ParsedItem {
@@ -30,7 +34,8 @@ function matchCategoryDetail(word: string, categories: Category[]): { category: 
     categories.find((c) => c.name.toLowerCase() === w) ??
     [...categories].sort((a, b) => b.name.length - a.name.length).find((c) => w.startsWith(c.name.toLowerCase()))
   if (byName) return { category: byName, via: 'name' }
-  const byAlias = categories.find((c) => (ALIASES[c.id] ?? []).some((a) => w.startsWith(a)))
+  // 뒤에서부터: '선물'은 나중에 만든 '선물·가족'이 있으면 쇼핑보다 먼저
+  const byAlias = [...categories].reverse().find((c) => (ALIASES[c.id] ?? []).some((a) => w.startsWith(a)))
   return byAlias ? { category: byAlias, via: 'alias' } : undefined
 }
 
@@ -86,7 +91,9 @@ export function parseEntry(
   const t = text.trim()
   if (!t) return []
   const selected = categories.find((c) => c.id === selectedCategoryId)
-  // 숫자로 시작하면 앞에 선택된 카테고리 이름을 붙여 같은 규칙으로 해석
-  const line = /^\d/.test(t) && selected ? `${selected.name} ${t}` : t
-  return parseQuickLine(line, categories, selectedCategoryId, opts)
+  if (!/^\d/.test(t) || !selected) return parseQuickLine(t, categories, selectedCategoryId, opts)
+  // 숫자로 시작하면 앞에 선택된 카테고리를 뜻하는 표시를 붙여 같은 규칙으로 해석
+  // (이름을 그대로 붙이면 '선물·가족'처럼 구분 기호가 든 이름이 잘린다)
+  const MARK = '\u0001'
+  return parseQuickLine(`${MARK} ${t}`, [{ ...selected, name: MARK }, ...categories], selectedCategoryId, opts)
 }

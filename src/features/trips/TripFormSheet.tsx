@@ -12,33 +12,46 @@ export function TripFormSheet({
   open,
   onClose,
   trip,
+  initial,
   onSaved,
 }: {
   open: boolean
   onClose: () => void
   /** 있으면 수정, 없으면 새로 만들기 */
   trip?: Trip
+  /** 새 여행의 기본값 (주말 묶기) */
+  initial?: TripInitial
   onSaved?: (t: Trip) => void
 }) {
   return (
     <Sheet open={open} onClose={onClose} title={trip ? '여행 수정' : '새 여행'}>
-      {open && <Form trip={trip} onClose={onClose} onSaved={onSaved} />}
+      {open && <Form trip={trip} initial={initial} onClose={onClose} onSaved={onSaved} />}
     </Sheet>
   )
 }
 
-function Form({ trip, onClose, onSaved }: { trip?: Trip; onClose: () => void; onSaved?: (t: Trip) => void }) {
+export type TripInitial = Pick<Trip, 'region' | 'startDate' | 'endDate'>
+
+function Form({
+  trip,
+  initial,
+  onClose,
+  onSaved,
+}: {
+  trip?: Trip
+  initial?: TripInitial
+  onClose: () => void; onSaved?: (t: Trip) => void }) {
   const trips = useStore((s) => s.trips)
   const expenses = useStore((s) => s.expenses)
   const addTrip = useStore((s) => s.addTrip)
   const updateTrip = useStore((s) => s.updateTrip)
   const setTripFor = useStore((s) => s.setTripFor)
 
-  const [region, setRegion] = useState(trip?.region ?? '')
+  const [region, setRegion] = useState(trip?.region ?? initial?.region ?? '')
   const [name, setName] = useState(trip?.name ?? '')
   const [nameEdited, setNameEdited] = useState(!!trip)
-  const [start, setStart] = useState(trip?.startDate ?? todayKey())
-  const [end, setEnd] = useState(trip?.endDate ?? todayKey())
+  const [start, setStart] = useState(trip?.startDate ?? initial?.startDate ?? todayKey())
+  const [end, setEnd] = useState(trip?.endDate ?? initial?.endDate ?? todayKey())
   const [applyTag, setApplyTag] = useState(true)
 
   const regions = useMemo(() => [...new Set(trips.map((t) => t.region))], [trips])
@@ -80,7 +93,7 @@ function Form({ trip, onClose, onSaved }: { trip?: Trip; onClose: () => void; on
             onChange={(e) => setRegion(e.target.value)}
             placeholder="예: 부산"
             list="trip-form-regions"
-            autoFocus={!trip}
+            autoFocus={!trip && !initial?.region}
           />
           <datalist id="trip-form-regions">
             {regions.map((r) => (

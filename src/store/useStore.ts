@@ -12,6 +12,8 @@ interface Actions {
   // 지출
   addExpenses: (items: NewExpense[]) => Expense[]
   updateExpense: (id: ID, patch: Partial<Omit<Expense, 'id'>>) => void
+  /** 여러 건을 한 번에 수정 (건마다 다른 내용) */
+  updateExpenses: (patches: Map<ID, Partial<Omit<Expense, 'id'>>>) => void
   deleteExpenses: (ids: ID[]) => void
   /** 삭제 되돌리기용: 지운 지출을 그대로 복원 */
   restoreExpenses: (items: Expense[]) => void
@@ -25,7 +27,7 @@ interface Actions {
   deleteTrip: (id: ID) => void
 
   // 카테고리
-  addCategory: (name: string, color: string) => void
+  addCategory: (name: string, color: string, id?: ID) => void
   updateCategory: (id: ID, patch: Partial<Omit<Category, 'id'>>) => void
   /** 카테고리 삭제. 해당 지출은 '기타'로 이동 */
   deleteCategory: (id: ID) => void
@@ -65,6 +67,10 @@ export const useStore = create<Store>()(
       },
       updateExpense: (id, patch) =>
         set((s) => ({ expenses: s.expenses.map((e) => (e.id === id ? { ...e, ...patch } : e)) })),
+      updateExpenses: (patches) =>
+        set((s) => ({
+          expenses: s.expenses.map((e) => (patches.has(e.id) ? { ...e, ...patches.get(e.id) } : e)),
+        })),
       deleteExpenses: (ids) => {
         const del = new Set(ids)
         set((s) => ({ expenses: s.expenses.filter((e) => !del.has(e.id)) }))
@@ -93,9 +99,9 @@ export const useStore = create<Store>()(
           expenses: s.expenses.map((e) => (e.tripId === id ? { ...e, tripId: undefined } : e)),
         })),
 
-      addCategory: (name, color) =>
+      addCategory: (name, color, id) =>
         set((s) => ({
-          categories: [...s.categories, { id: newId(), name, color, order: s.categories.length }],
+          categories: [...s.categories, { id: id ?? newId(), name, color, order: s.categories.length }],
         })),
       updateCategory: (id, patch) =>
         set((s) => ({ categories: s.categories.map((c) => (c.id === id ? { ...c, ...patch } : c)) })),

@@ -1,10 +1,15 @@
-import { useState, type Ref } from 'react'
-import type { DateKey, ID } from '../../types'
+import { useMemo, useState, type Ref } from 'react'
+import type { DateKey, Expense, ID } from '../../types'
 import { CategoryDot } from '../../components/CategoryDot'
+import { showToast } from '../../components/Toast'
+import { todayKey, weekdayKo } from '../../lib/date'
+import { buildTemplates, moveTemplates, searchTemplates, suggestForDate, type Template } from '../../lib/learn'
 import { formatWon } from '../../lib/money'
 import { parseEntry } from '../../lib/quickLine'
-import { tripForDate } from '../../lib/stats'
-import { sortedCategories, useStore } from '../../store/useStore'
+import { BIG_AMOUNT, tripForDate } from '../../lib/stats'
+import { FALLBACK_CATEGORY_ID } from '../../store/defaults'
+import { sortedCategories, useStore, type NewExpense } from '../../store/useStore'
+import { TemplateChips, type Chip } from './TemplateChips'
 
 /**
  * 날짜별 입력 칸. 한 칸에 "4500 스벅", "교통 2 숙박 5" 모두 입력 → Enter.
@@ -17,6 +22,7 @@ export function QuickAddRow({
   inputRef,
   onMove,
   autoFocus,
+  alwaysSuggest,
 }: {
   date: DateKey
   categoryId: ID
@@ -24,22 +30,71 @@ export function QuickAddRow({
   inputRef?: Ref<HTMLInputElement>
   onMove?: (dir: 1 | -1) => boolean
   autoFocus?: boolean
+  /** 입력 칸을 누르지 않아도 추천을 보여줌 (하루만 보는 화면) */
+  alwaysSuggest?: boolean
 }) {
   const categories = useStore((s) => s.categories)
   const trips = useStore((s) => s.trips)
   const quickItems = useStore((s) => s.quickItems)
   const settings = useStore((s) => s.settings)
   const addExpenses = useStore((s) => s.addExpenses)
+  const deleteExpenses = useStore((s) => s.deleteExpenses)
+  const updateExpenses = useStore((s) => s.updateExpenses)
+  const expenses = useStore((s) => s.expenses)
   const [text, setText] = useState('')
+  const [moveOpen, setMoveOpen] = useState(false)
 
   const sorted = sortedCategories(categories)
   const items = parseEntry(text, categories, categoryId, { smallNumberAsMan: settings.smallNumberAsMan })
   const catOf = (id: ID) => categories.find((c) => c.id === id)
   const autoTripId = settings.autoTagTrips ? tripForDate(trips, date)?.id : undefined
 
+  const templates = buildTemplates(expenses)
+  const toChip = (t: Template): Chip => ({
+    key: t.key,
+    label: t.label || (catOf(t.categoryId)?.name ?? '?'),
+    memo: t.label || undefined,
+    categoryId: catOf(t.categoryId) ? t.categoryId : FALLBACK_CATEGORY_ID,
+    amount: t.amount,
+    fixed: t.fixed,
+  })
+  const quickChips = quickItems.map((q) => ({
+    key: q.id,
+    label: q.label,
+    memo: q.memo ?? q.label,
+    categoryId: q.categoryId,
+    amount: q.amount,
+    fixed: !q.variable,
+    move: !!q.move,
+  }))
+  const suggested = useMemo(() => suggestForDate(templates, expenses, date), [templates, expenses, date]).map(toChip)
+  const matches = searchTemplates(templates, text).map(toChip)
+  const moveChips = moveOpen ? [...quickChips.filter((c) => c.move), ...moveTemplates(templates).map(toChip)] : []
+
+  const add = (list: NewExpense[]) => {
+    const created = addExpenses(list)
+    const big = created.filter((e: Expense) => e.amount >= BIG_AMOUNT)
+    if (big.length) {
+      showToast(`${formatWon(big[0].amount)} 저장. 큰 지출이네요`, {
+        label: '특별 지출로 표시',
+        onClick: () => updateExpenses(new Map(big.map((e) => [e.id, { special: true }]))),
+      })
+    }
+    return { created, big: big.length > 0 }
+  }
+
+  /** 버튼으로 추가: 잘못 누르기 쉬워 되돌리기를 같이 보여준다 */
+  const addChip = (c: Chip, amount: number) => {
+    const { created, big } = add([{ date, amount, categoryId: c.categoryId, memo: c.memo, tripId: autoTripId }])
+    setText('')
+    if (!big) {
+      showToast(`${c.label} ${formatWon(amount)} 추가`, { label: '되돌리기', onClick: () => deleteExpenses(created.map((e) => e.id)) })
+    }
+  }
+
   const submit = () => {
     if (items.length === 0) return
-    addExpenses(items.map((it) => ({ date, amount: it.amount, categoryId: it.categoryId, memo: it.memo, tripId: autoTripId })))
+    add(items.map((it) => ({ date, amount: it.amount, categoryId: it.categoryId, memo: it.memo, tripId: autoTripId })))
     // 한 건만 입력했을 때만 기본 카테고리를 바꿈 (여러 건 줄은 기본값 유지)
     if (items.length === 1) onCategoryChange(items[0].categoryId)
     setText('')
@@ -91,15 +146,39 @@ export function QuickAddRow({
           enterKeyHint="done"
           autoComplete="off"
         />
+        <button
+          type="button"
+          tabIndex={-1}
+          aria-expanded={moveOpen}
+          onClick={() => setMoveOpen((o) => !o)}
+          className={`shrink-0 rounded-xl border px-3 text-sm ${
+            moveOpen
+              ? 'border-neutral-900 bg-neutral-900 text-white dark:border-white dark:bg-white dark:text-neutral-900'
+              : 'border-neutral-200 hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-800'
+          }`}
+        >
+          이동
+        </button>
       </div>
 
-      {/* 미리보기 */}
-      {text.trim() && (
-        <div className="mt-1.5 flex flex-wrap items-center gap-1.5 px-1 text-xs">
-          {items.length === 0 ? (
-            <span className="text-red-500">금액을 인식하지 못했어요</span>
+      {/* 이동: 자주 타는 구간을 눌러 추가 */}
+      {moveOpen && (
+        <div className="mt-2 rounded-xl border border-neutral-200 p-2 dark:border-neutral-700">
+          {moveChips.length > 0 ? (
+            <TemplateChips title="이동 · 자주 타는 것" chips={moveChips} onAdd={addChip} />
           ) : (
-            <>
+            <p className="px-1 py-1 text-xs text-neutral-500">
+              아직 자주 타는 구간이 없어요. "서울행 버스 1.7만"처럼 몇 번 적으면 여기에 나와요. 설정 → 자주 쓰는 내역에서 직접 만들 수도 있어요.
+            </p>
+          )}
+        </div>
+      )}
+
+      {/* 미리보기 / 자동완성 */}
+      {text.trim() && (
+        <>
+          {items.length > 0 && (
+            <div className="mt-1.5 flex flex-wrap items-center gap-1.5 px-1 text-xs">
               {items.map((it, i) => (
                 <span key={i} className="inline-flex items-center gap-1 rounded-md bg-neutral-100 px-1.5 py-0.5 dark:bg-neutral-800">
                   <CategoryDot color={catOf(it.categoryId)?.color ?? '#999'} className="size-1.5" />
@@ -108,28 +187,22 @@ export function QuickAddRow({
                 </span>
               ))}
               <span className="text-neutral-400">↵ Enter로 저장</span>
-            </>
+            </div>
           )}
-        </div>
+          {items.length === 0 &&
+            (matches.length > 0 ? (
+              <TemplateChips title="예전에 적은 내역" chips={matches} onAdd={addChip} />
+            ) : (
+              <p className="mt-1.5 px-1 text-xs text-neutral-500">금액도 같이 적어주세요. 예: {text.trim()} 5000</p>
+            ))}
+        </>
       )}
 
-      {/* 자주 쓰는 내역: 입력 칸에 포커스가 있을 때 표시, 누르면 바로 추가 */}
-      {!text && quickItems.length > 0 && (
-        <div className="mt-1.5 hidden flex-wrap gap-1.5 px-1 group-focus-within/add:flex">
-          {quickItems.map((q) => (
-            <button
-              key={q.id}
-              tabIndex={-1}
-              onMouseDown={(e) => e.preventDefault()} // 입력 칸 포커스 유지
-              onClick={() =>
-                addExpenses([{ date, amount: q.amount, categoryId: q.categoryId, memo: q.memo ?? q.label, tripId: autoTripId }])
-              }
-              className="inline-flex items-center gap-1 rounded-full border border-neutral-200 px-2.5 py-1 text-xs hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-800"
-            >
-              <CategoryDot color={catOf(q.categoryId)?.color ?? '#999'} className="size-1.5" />
-              {q.label} {formatWon(q.amount)}
-            </button>
-          ))}
+      {/* 추천 + 자주 쓰는 내역. 주간 화면에서는 오늘이거나 입력 칸을 눌렀을 때만 */}
+      {!text && !moveOpen && (
+        <div className={alwaysSuggest || date === todayKey() ? '' : 'hidden group-focus-within/add:block'}>
+          <TemplateChips title={`${weekdayKo(date)}요일에 자주 쓴 내역`} chips={suggested} onAdd={addChip} />
+          <TemplateChips title={suggested.length ? '자주 쓰는 내역' : undefined} chips={quickChips.filter((c) => !c.move)} onAdd={addChip} />
         </div>
       )}
     </div>

@@ -5,6 +5,7 @@ import { CategoryDot } from '../../components/CategoryDot'
 import { ExpenseEditForm } from '../../components/ExpenseEditForm'
 import { Button } from '../../components/Page'
 import { Sheet } from '../../components/Sheet'
+import { SpecialBadge } from '../../components/SpecialBadge'
 import { TripBadge } from '../../components/TripBadge'
 import { fromKey, weekdayKo } from '../../lib/date'
 import { formatWon } from '../../lib/money'
@@ -72,6 +73,7 @@ function Body({ date, onClose }: { date: DateKey; onClose: () => void }) {
                       </span>
                     )}
                   </span>
+                  {e.special && <SpecialBadge />}
                   <span className="text-sm font-medium">{formatWon(e.amount)}</span>
                 </button>
               </li>
@@ -81,7 +83,7 @@ function Body({ date, onClose }: { date: DateKey; onClose: () => void }) {
       )}
 
       <div className="mt-3 border-t border-neutral-100 pt-1 dark:border-neutral-800">
-        <QuickAddRow date={date} categoryId={categoryId} onCategoryChange={setCategoryId} />
+        <QuickAddRow date={date} categoryId={categoryId} onCategoryChange={setCategoryId} alwaysSuggest />
       </div>
 
       <Button

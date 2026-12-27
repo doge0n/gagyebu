@@ -92,6 +92,7 @@ export function parseImport(text: string): { data: AppData; skipped: number } {
         categoryId: isStr(e.categoryId) && catIds.has(e.categoryId) ? e.categoryId : FALLBACK_CATEGORY_ID,
         memo: optStr(e.memo),
         tripId: isStr(e.tripId) && tripIds.has(e.tripId) ? e.tripId : undefined,
+        ...(e.special === true && { special: true }),
         createdAt: typeof e.createdAt === 'number' ? e.createdAt : Date.now(),
       })
     } else skipped++
@@ -106,6 +107,8 @@ export function parseImport(text: string): { data: AppData; skipped: number } {
           amount: q.amount as number,
           categoryId: isStr(q.categoryId) && catIds.has(q.categoryId) ? q.categoryId : FALLBACK_CATEGORY_ID,
           memo: optStr(q.memo),
+          ...(q.move === true && { move: true }),
+          ...(q.variable === true && { variable: true }),
         }))
     : base.quickItems
 

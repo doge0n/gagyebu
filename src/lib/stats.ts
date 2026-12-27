@@ -1,8 +1,18 @@
 import type { DateKey, Expense, ID, Trip } from '../types'
-import { daysBetween, inRange } from './date'
+import { addDays } from 'date-fns'
+import { daysBetween, fromKey, inRange, toKey } from './date'
 
 export function sum(es: Expense[]): number {
   return es.reduce((a, e) => a + e.amount, 0)
+}
+
+/** 이 금액 이상이면 특별 지출로 표시할지 물어본다 */
+export const BIG_AMOUNT = 100000
+
+/** 특별 지출과 평소 생활비 나누기 */
+export function splitSpecial(es: Expense[]): { regular: number; special: number } {
+  const special = sum(es.filter((e) => e.special))
+  return { regular: sum(es) - special, special }
 }
 
 /** 날짜별로 묶기 (각 날짜 안은 입력 순) */
@@ -122,6 +132,22 @@ export function regionGroups(stats: TripStat[], minCount = 2): RegionGroup[] {
       }
     })
     .sort((a, b) => b.trips.length - a.trips.length)
+}
+
+/** 아직 여행으로 안 묶은 주말(금~일). 태그 없는 지출이 minCount건 이상인 것만, 최근 순 */
+export function looseWeekends(es: Expense[], trips: Trip[], minCount = 3, limit = 4) {
+  const m = new Map<DateKey, Expense[]>()
+  for (const e of es) {
+    const dow = fromKey(e.date).getDay()
+    if (e.tripId || (dow !== 5 && dow !== 6 && dow !== 0)) continue
+    const start = toKey(addDays(fromKey(e.date), dow === 0 ? -2 : 5 - dow))
+    m.set(start, [...(m.get(start) ?? []), e])
+  }
+  return [...m]
+    .map(([start, list]) => ({ start, end: toKey(addDays(fromKey(start), 2)), count: list.length, total: sum(list) }))
+    .filter((w) => w.count >= minCount && !trips.some((t) => t.startDate <= w.end && t.endDate >= w.start))
+    .sort((a, b) => b.start.localeCompare(a.start))
+    .slice(0, limit)
 }
 
 /** 기간 안에 있지만 아직 여행 태그가 없는 지출 */

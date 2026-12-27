@@ -20,6 +20,7 @@ export function ExpenseEditForm({ expense, onDone }: { expense: Expense; onDone:
   const [amountText, setAmountText] = useState(formatNumber(expense.amount))
   const [memo, setMemo] = useState(expense.memo ?? '')
   const [tripId, setTripId] = useState(expense.tripId ?? '')
+  const [special, setSpecial] = useState(!!expense.special)
   const amount = parseAmount(amountText, { smallNumberAsMan })
 
   const save = () => {
@@ -30,6 +31,7 @@ export function ExpenseEditForm({ expense, onDone }: { expense: Expense; onDone:
       amount,
       memo: memo.trim() || undefined,
       tripId: tripId || undefined,
+      special: special || undefined,
     })
     onDone()
   }
@@ -93,6 +95,15 @@ export function ExpenseEditForm({ expense, onDone }: { expense: Expense; onDone:
         <label className={labelCls}>메모</label>
         <input className={inputCls} value={memo} onChange={(e) => setMemo(e.target.value)} placeholder="선택" />
       </div>
+      <label className="col-span-2 flex cursor-pointer items-center gap-2 py-1 text-sm">
+        <input
+          type="checkbox"
+          checked={special}
+          onChange={(e) => setSpecial(e.target.checked)}
+          className="size-4 accent-neutral-900 dark:accent-white"
+        />
+        특별 지출 <span className="text-xs text-neutral-500">예산에서 빼고 따로 보기</span>
+      </label>
       <div className="col-span-2 mt-1 flex items-center gap-2">
         <Button type="button" variant="ghost" className="text-red-600 dark:text-red-400" onClick={remove}>
           삭제

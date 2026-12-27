@@ -9,6 +9,7 @@ import { BackupSection } from './BackupSection'
 import { CategoryManager } from './CategoryManager'
 import { QuickItemManager } from './QuickItemManager'
 import { SyncSection } from './SyncSection'
+import { TidySection } from './TidySection'
 import { useSync } from '../../sync/syncState'
 
 export function SettingsPage() {
@@ -56,6 +57,7 @@ export function SettingsPage() {
           </div>
         </Card>
 
+        <TidySection />
         <CategoryManager />
         <QuickItemManager />
 

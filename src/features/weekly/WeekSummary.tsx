@@ -1,8 +1,9 @@
 import type { Expense } from '../../types'
 import { CategoryStack } from '../../components/CategoryStack'
+import { SpecialSplit } from '../../components/SpecialBadge'
 import { Card } from '../../components/Page'
 import { formatDelta, formatWon } from '../../lib/money'
-import { sum } from '../../lib/stats'
+import { splitSpecial, sum } from '../../lib/stats'
 
 export function WeekSummary({ thisWeek, lastWeek }: { thisWeek: Expense[]; lastWeek: Expense[] }) {
   const total = sum(thisWeek)
@@ -30,6 +31,7 @@ export function WeekSummary({ thisWeek, lastWeek }: { thisWeek: Expense[]; lastW
         </div>
       </div>
 
+      <SpecialSplit {...splitSpecial(thisWeek)} className="mt-1" />
       <CategoryStack expenses={thisWeek} className="mt-3" />
     </Card>
   )

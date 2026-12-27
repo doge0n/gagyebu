@@ -19,6 +19,8 @@ export interface Expense {
   categoryId: ID
   memo?: string
   tripId?: ID
+  /** 특별 지출: 예산·평소 생활비에서 빼고 따로 보여준다 */
+  special?: boolean
   createdAt: number
 }
 
@@ -38,6 +40,10 @@ export interface QuickItem {
   categoryId: ID
   amount: number
   memo?: string
+  /** '이동' 버튼 안에 표시 */
+  move?: boolean
+  /** 누르면 금액을 확인하고 저장 */
+  variable?: boolean
 }
 
 export type ThemeMode = 'system' | 'light' | 'dark'

@@ -1,6 +1,7 @@
 import type { Category, Expense, Trip } from '../../types'
 import { CategoryDot } from '../../components/CategoryDot'
 import { ExpenseEditForm } from '../../components/ExpenseEditForm'
+import { SpecialBadge } from '../../components/SpecialBadge'
 import { TripBadge } from '../../components/TripBadge'
 import { formatWon } from '../../lib/money'
 
@@ -52,6 +53,7 @@ export function ExpenseRow({
         </span>
         <span className="flex min-w-0 flex-1 items-center gap-1.5">
           {expense.memo && <span className="truncate text-sm text-neutral-500">{expense.memo}</span>}
+          {expense.special && <SpecialBadge />}
           {trip &&
             (sameAsDayTrip ? (
               <span className="text-xs text-neutral-400" title={trip.name}>

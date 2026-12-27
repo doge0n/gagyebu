@@ -4,11 +4,12 @@ import { useSearchParams } from 'react-router'
 import type { DateKey } from '../../types'
 import { CategoryStack } from '../../components/CategoryStack'
 import { Icon } from '../../components/Icon'
+import { SpecialSplit } from '../../components/SpecialBadge'
 import { Button, Card, Page } from '../../components/Page'
 import { SampleDataBanner } from '../../components/SampleDataBanner'
 import { monthGrid, monthKey, todayKey, toKey } from '../../lib/date'
 import { formatDelta, formatWon } from '../../lib/money'
-import { dailyTotals, monthlyTotals, sum } from '../../lib/stats'
+import { dailyTotals, monthlyTotals, splitSpecial, sum } from '../../lib/stats'
 import { useStore } from '../../store/useStore'
 import { BudgetBar } from './BudgetBar'
 import { DayDetailSheet } from './DayDetailSheet'
@@ -42,6 +43,7 @@ export function CalendarPage() {
   )
 
   const total = sum(monthExpenses)
+  const split = splitSpecial(monthExpenses)
   const delta = total - prevTotal
 
   // 이번 달이면 오늘까지만 (평균·예산 계산용)
@@ -92,9 +94,11 @@ export function CalendarPage() {
               </p>
             )}
           </div>
+          <SpecialSplit {...split} className="mt-1" />
           <div className="mt-3">
             <BudgetBar
-              spent={total}
+              spent={split.regular}
+              hasSpecial={split.special > 0}
               elapsedRatio={isCurrent ? todayDate / dim : undefined}
               daysLeft={isCurrent ? dim - todayDate + 1 : undefined}
             />
