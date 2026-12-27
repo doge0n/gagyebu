@@ -1,10 +1,11 @@
 import { useMemo, useState, type Ref } from 'react'
-import type { DateKey, Expense, ID } from '../../types'
+import type { DateKey, Expense, ID, QuickItem } from '../../types'
 import { CategoryDot } from '../../components/CategoryDot'
 import { showToast } from '../../components/Toast'
 import { todayKey, weekdayKo } from '../../lib/date'
 import { buildTemplates, moveTemplates, searchTemplates, suggestForDate, type Template } from '../../lib/learn'
 import { formatWon } from '../../lib/money'
+import { groupQuickItems } from '../../lib/quickText'
 import { parseEntry } from '../../lib/quickLine'
 import { BIG_AMOUNT, tripForDate } from '../../lib/stats'
 import { FALLBACK_CATEGORY_ID } from '../../store/defaults'
@@ -58,18 +59,26 @@ export function QuickAddRow({
     amount: t.amount,
     fixed: t.fixed,
   })
-  const quickChips = quickItems.map((q) => ({
+  const quickChip = (q: QuickItem): Chip => ({
     key: q.id,
     label: q.label,
     memo: q.memo ?? q.label,
     categoryId: q.categoryId,
     amount: q.amount,
     fixed: !q.variable,
-    move: !!q.move,
-  }))
-  const suggested = useMemo(() => suggestForDate(templates, expenses, date), [templates, expenses, date]).map(toChip)
+  })
+  const groups = groupQuickItems(quickItems.filter((q) => !q.move))
+  // 직접 만든 묶음이 있으면 교통편은 거기서 고르므로 요일 추천에서는 뺀다
+  const hasGroup = quickItems.some((q) => q.group)
+  const candidates = useMemo(
+    () => suggestForDate(hasGroup ? templates.filter((t) => !t.move) : templates, expenses, date, 12),
+    [templates, expenses, date, hasGroup],
+  ).map(toChip)
+  // 위 버튼에 이미 있거나 이름이 같은 추천은 한 번만
+  const shown = new Set(quickItems.map((q) => q.label))
+  const suggested = candidates.filter((c) => !shown.has(c.label) && shown.add(c.label)).slice(0, 4)
   const matches = searchTemplates(templates, text).map(toChip)
-  const moveChips = moveOpen ? [...quickChips.filter((c) => c.move), ...moveTemplates(templates).map(toChip)] : []
+  const moveChips = moveOpen ? [...quickItems.filter((q) => q.move).map(quickChip), ...moveTemplates(templates).map(toChip)] : []
 
   const add = (list: NewExpense[]) => {
     const created = addExpenses(list)
@@ -201,8 +210,10 @@ export function QuickAddRow({
       {/* 추천 + 자주 쓰는 내역. 주간 화면에서는 오늘이거나 입력 칸을 눌렀을 때만 */}
       {!text && !moveOpen && (
         <div className={alwaysSuggest || date === todayKey() ? '' : 'hidden group-focus-within/add:block'}>
+          {groups.map((g) => (
+            <TemplateChips key={g.title} title={g.title} chips={g.items.map(quickChip)} onAdd={addChip} />
+          ))}
           <TemplateChips title={`${weekdayKo(date)}요일에 자주 쓴 내역`} chips={suggested} onAdd={addChip} />
-          <TemplateChips title={suggested.length ? '자주 쓰는 내역' : undefined} chips={quickChips.filter((c) => !c.move)} onAdd={addChip} />
         </div>
       )}
     </div>

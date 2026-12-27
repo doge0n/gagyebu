@@ -37,6 +37,7 @@ interface Actions {
   addQuickItem: (q: Omit<QuickItem, 'id'>) => void
   updateQuickItem: (id: ID, patch: Partial<Omit<QuickItem, 'id'>>) => void
   deleteQuickItem: (id: ID) => void
+  setQuickItems: (items: QuickItem[]) => void
 
   updateSettings: (patch: Partial<Settings>) => void
 
@@ -122,6 +123,8 @@ export const useStore = create<Store>()(
       updateQuickItem: (id, patch) =>
         set((s) => ({ quickItems: s.quickItems.map((q) => (q.id === id ? { ...q, ...patch } : q)) })),
       deleteQuickItem: (id) => set((s) => ({ quickItems: s.quickItems.filter((q) => q.id !== id) })),
+
+      setQuickItems: (quickItems) => set({ quickItems }),
 
       updateSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch } })),
 

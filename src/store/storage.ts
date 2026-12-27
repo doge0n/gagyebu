@@ -109,6 +109,8 @@ export function parseImport(text: string): { data: AppData; skipped: number } {
           memo: optStr(q.memo),
           ...(q.move === true && { move: true }),
           ...(q.variable === true && { variable: true }),
+          ...(optStr(q.group) && { group: optStr(q.group) }),
+          ...(typeof q.order === 'number' && { order: q.order }),
         }))
     : base.quickItems
 

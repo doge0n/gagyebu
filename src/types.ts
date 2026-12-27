@@ -44,6 +44,9 @@ export interface QuickItem {
   move?: boolean
   /** 누르면 금액을 확인하고 저장 */
   variable?: boolean
+  /** 묶음 이름 (예: "부산 일정"). 없으면 '자주 쓰는 내역' */
+  group?: string
+  order?: number
 }
 
 export type ThemeMode = 'system' | 'light' | 'dark'
